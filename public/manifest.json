@@ -1,0 +1,9 @@
+{
+  "name": "SMV Platform — Industrial Engineering for Apparel",
+  "short_name": "SMV",
+  "description": "SMV generation, GSD analysis, CM costing, and line balancing for apparel manufacturing.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1f242e",
+  "theme_color": "#1f242e"
+}
