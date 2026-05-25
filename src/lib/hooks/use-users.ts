@@ -27,14 +27,14 @@ import {
 import { firestore } from '@/lib/firebase/client';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { ROLE_PERMISSIONS, ROLE_LABELS } from '@/lib/utils/rbac';
-import type { User, UserRole } from '@/types';
+import type { AppUser, UserRole } from '@/types';
 
 /**
  * Subscribe to all users in the current tenant.
  */
 export function useTenantUsers() {
   const tenant = useAuthStore((s) => s.tenant);
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<AppUser[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export function useTenantUsers() {
     const unsub = onSnapshot(
       q,
       (snap) => {
-        setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() } as User)));
+        setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() } as AppUser)));
         setLoading(false);
       },
       (err) => {
@@ -113,8 +113,9 @@ export async function createTenantUser(
       displayName: input.displayName,
       role: input.role,
       permissions,
-      factoryId: input.factoryId ?? null,
+      factoryAccess: input.factoryId ? [input.factoryId] : [],
       status: 'active',
+      language: 'en',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -156,7 +157,7 @@ export async function updateUserRole(
 
 export async function setUserStatus(
   userId: string,
-  status: 'active' | 'disabled'
+  status: 'active' | 'suspended'
 ): Promise<void> {
   await updateDoc(doc(firestore(), 'users', userId), {
     status,

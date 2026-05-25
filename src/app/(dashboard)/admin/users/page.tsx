@@ -25,9 +25,9 @@ const ROLES: UserRole[] = [
   'factory_admin',
   'ie_manager',
   'ie_officer',
-  'line_supervisor',
+  'planning_manager',
   'production_manager',
-  'qc_inspector',
+  'supervisor',
   'viewer',
 ];
 
@@ -126,10 +126,10 @@ export default function UsersPage() {
                         </td>
                         <td className="px-4 py-2">
                           {isSelf ? (
-                            <span className="text-xs">{ROLE_LABELS[u.role] ?? u.role}</span>
+                            <span className="text-xs">{ROLE_LABELS[u.role as UserRole] ?? u.role}</span>
                           ) : (
                             <RoleSelect
-                              currentRole={u.role}
+                              currentRole={u.role as UserRole}
                               onChange={async (newRole) => {
                                 try {
                                   await updateUserRole(u.id, newRole);
@@ -151,10 +151,10 @@ export default function UsersPage() {
                               variant="ghost"
                               size="sm"
                               onClick={async () => {
-                                const next = u.status === 'active' ? 'disabled' : 'active';
+                                const next = u.status === 'active' ? 'suspended' : 'active';
                                 try {
                                   await setUserStatus(u.id, next);
-                                  toast.success(next === 'active' ? 'User reactivated' : 'User disabled');
+                                  toast.success(next === 'active' ? 'User reactivated' : 'User suspended');
                                 } catch (err) {
                                   console.error(err);
                                   toast.error('Failed to update status');
