@@ -293,7 +293,7 @@ function NumField({
   value: string;
   onChange: (v: string) => void;
   hint?: string;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
   return (
     <div className="space-y-1.5">
       <Label className="text-xs">{label}</Label>
