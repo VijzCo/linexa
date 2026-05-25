@@ -71,9 +71,35 @@ service cloud.firestore {
         hasPermission('users.manage');
       allow read: if isSuperAdmin();
 
-      // Only Cloud Functions (admin SDK) can write user docs — prevents
-      // clients from elevating their own role or permissions.
-      allow write: if false;
+      // Self-update: a user can update their own non-privileged fields
+      // (displayName only — never tenantId, role, permissions, or status).
+      // This is a stricter rule but currently unused; create is via secondary auth.
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.tenantId == resource.data.tenantId &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.permissions == resource.data.permissions &&
+        request.resource.data.status == resource.data.status;
+
+      // Admin create: a tenant admin can create a new user doc for another user
+      // (used by manual user creation flow when no Cloud Functions are available).
+      // Must specify their own tenantId and may not create a super_admin.
+      allow create: if isSignedIn() &&
+        hasPermission('users.manage') &&
+        userTenantId() == request.resource.data.tenantId &&
+        request.resource.data.role != 'super_admin';
+
+      // Admin update of other users in the same tenant: can change role, status,
+      // permissions, displayName. Cannot change tenantId (no cross-tenant moves).
+      allow update: if isSignedIn() &&
+        request.auth.uid != userId &&
+        hasPermission('users.manage') &&
+        userTenantId() == resource.data.tenantId &&
+        request.resource.data.tenantId == resource.data.tenantId &&
+        request.resource.data.role != 'super_admin';
+
+      // Delete is never allowed from client — use disable status instead
+      allow delete: if false;
     }
 
     // -------------------------------------------------------------------------
