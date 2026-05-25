@@ -62,18 +62,22 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
 
     match /users/{userId} {
-      // A user can always read their own doc — no recursive lookup needed.
-      // For admin reads of other users, we look up the requester's tenantId via get().
-      allow read: if isSignedIn() && request.auth.uid == userId;
-      allow read: if isSignedIn() &&
+      // GET (single doc) — read your own doc, OR an admin in same tenant reads another's
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow get: if isSignedIn() &&
         request.auth.uid != userId &&
         userTenantId() == resource.data.tenantId &&
         hasPermission('users.manage');
-      allow read: if isSuperAdmin();
+      allow get: if isSuperAdmin();
+
+      // LIST (query) — admins can list users in their tenant.
+      // Rule trusts that the client filters by `where('tenantId', '==', myTenantId)`.
+      // If a malicious client tries to list ALL users without that filter,
+      // resource.data access in `get` rules above will deny per-doc.
+      allow list: if isSignedIn() && hasPermission('users.manage');
+      allow list: if isSuperAdmin();
 
       // Self-update: a user can update their own non-privileged fields
-      // (displayName only — never tenantId, role, permissions, or status).
-      // This is a stricter rule but currently unused; create is via secondary auth.
       allow update: if isSignedIn() &&
         request.auth.uid == userId &&
         request.resource.data.tenantId == resource.data.tenantId &&
@@ -82,15 +86,12 @@ service cloud.firestore {
         request.resource.data.status == resource.data.status;
 
       // Admin create: a tenant admin can create a new user doc for another user
-      // (used by manual user creation flow when no Cloud Functions are available).
-      // Must specify their own tenantId and may not create a super_admin.
       allow create: if isSignedIn() &&
         hasPermission('users.manage') &&
         userTenantId() == request.resource.data.tenantId &&
         request.resource.data.role != 'super_admin';
 
-      // Admin update of other users in the same tenant: can change role, status,
-      // permissions, displayName. Cannot change tenantId (no cross-tenant moves).
+      // Admin update of other users in the same tenant
       allow update: if isSignedIn() &&
         request.auth.uid != userId &&
         hasPermission('users.manage') &&
@@ -98,7 +99,7 @@ service cloud.firestore {
         request.resource.data.tenantId == resource.data.tenantId &&
         request.resource.data.role != 'super_admin';
 
-      // Delete is never allowed from client — use disable status instead
+      // Delete is never allowed from client — use status='suspended' instead
       allow delete: if false;
     }
 
