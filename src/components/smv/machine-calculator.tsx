@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { SaveToLibraryButton } from '@/components/smv/save-to-library';
 import { MACHINE_TYPES, type MachineType } from '@/types';
-import { fmtMinutes, fmtNumber, cn } from '@/lib/utils';
+import { fmtNumber, cn } from '@/lib/utils';
 
 /**
  * Default RPM presets for common machine types.
@@ -65,6 +65,7 @@ export function MachineCalculator() {
   const [stitchesPerCm, setStitchesPerCm] = useState('4');
   const [seamLengthCm, setSeamLengthCm] = useState('25');
   const [stitchUnit, setStitchUnit] = useState<StitchUnit>('cm');
+  const [timeUnit, setTimeUnit] = useState<'min' | 'sec'>('min');
   const [machineRpm, setMachineRpm] = useState('4500');
   const [utilization, setUtilization] = useState('60');
   const [handling, setHandling] = useState('0.10');
@@ -222,17 +223,51 @@ export function MachineCalculator() {
       </div>
 
       <div className="rounded-lg border bg-muted/40 p-5">
-        <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Calculated SMV
+        <div className="flex items-start justify-between gap-3">
+          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Calculated SMV
+          </div>
+          {result && !('error' in result) && (
+            <div className="inline-flex rounded border bg-background p-0.5 text-[10px]">
+              <button
+                type="button"
+                onClick={() => setTimeUnit('min')}
+                className={cn(
+                  'rounded px-2 py-0.5 font-medium transition-colors',
+                  timeUnit === 'min'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                min
+              </button>
+              <button
+                type="button"
+                onClick={() => setTimeUnit('sec')}
+                className={cn(
+                  'rounded px-2 py-0.5 font-medium transition-colors',
+                  timeUnit === 'sec'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                sec
+              </button>
+            </div>
+          )}
         </div>
         {result && 'error' in result ? (
           <div className="mt-3 text-sm text-destructive">{result.error}</div>
         ) : result ? (
           <>
             <div className="mt-2 font-display text-4xl font-bold tabular-nums">
-              {fmtNumber(result.smv, 4)}
+              {timeUnit === 'min'
+                ? fmtNumber(result.smv, 4)
+                : fmtNumber(result.smv * 60, 3)}
             </div>
-            <div className="text-sm text-muted-foreground">minutes per piece</div>
+            <div className="text-sm text-muted-foreground">
+              {timeUnit === 'min' ? 'minutes per piece' : 'seconds per piece'}
+            </div>
 
             <dl className="mt-6 space-y-2 text-sm">
               <div className="flex justify-between">
@@ -249,17 +284,21 @@ export function MachineCalculator() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Sewing time</dt>
-                <dd className="font-medium tabular-nums">{fmtMinutes(result.sewingTimeMinutes)}</dd>
+                <dd className="font-medium tabular-nums">
+                  {fmtTime(result.sewingTimeMinutes, timeUnit)}
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Handling time</dt>
                 <dd className="font-medium tabular-nums">
-                  {fmtMinutes(result.handlingTimeMinutes)}
+                  {fmtTime(result.handlingTimeMinutes, timeUnit)}
                 </dd>
               </div>
               <div className="flex justify-between border-t pt-2">
                 <dt className="text-muted-foreground">Basic time</dt>
-                <dd className="font-medium tabular-nums">{fmtMinutes(result.basicTimeMinutes)}</dd>
+                <dd className="font-medium tabular-nums">
+                  {fmtTime(result.basicTimeMinutes, timeUnit)}
+                </dd>
               </div>
             </dl>
 
@@ -307,4 +346,15 @@ function NumField({
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
+}
+
+/**
+ * Format a time value (stored as minutes internally) in either minutes or seconds.
+ * Minutes show 4 decimals; seconds show 2 — enough precision for IE work.
+ */
+function fmtTime(minutes: number, unit: 'min' | 'sec'): string {
+  if (unit === 'sec') {
+    return `${fmtNumber(minutes * 60, 2)} sec`;
+  }
+  return `${fmtNumber(minutes, 4)} min`;
 }
