@@ -10,6 +10,7 @@ import { ProductionLinesPanel } from '@/components/admin/lines-panel';
 import { MachinesPanel } from '@/components/admin/machines-panel';
 import { MotionLibraryPanel } from '@/components/admin/motion-library-panel';
 import { LookupCrudPanel } from '@/components/admin/lookup-crud-panel';
+import { ThreadSpoolsPanel } from '@/components/admin/thread-spools-panel';
 import { cn } from '@/lib/utils';
 import {
   Building2,
@@ -21,6 +22,7 @@ import {
   Eye,
   Users,
   Lock,
+  Scissors,
 } from 'lucide-react';
 
 type TabKey =
@@ -29,6 +31,7 @@ type TabKey =
   | 'lines'
   | 'machines'
   | 'motion'
+  | 'threadSpools'
   | 'seamTypes'
   | 'seamVisibility'
   | 'buyers';
@@ -46,6 +49,7 @@ const TABS: Tab[] = [
   { key: 'lines', label: 'Production Lines', icon: Activity, permission: 'lines.read' },
   { key: 'machines', label: 'Machines', icon: Cpu, permission: 'factories.read' },
   { key: 'motion', label: 'Motion Library', icon: Layers, permission: 'smv.read' },
+  { key: 'threadSpools', label: 'Thread Spools', icon: Scissors, permission: 'settings.read' },
   { key: 'seamTypes', label: 'Seam Types', icon: Tag, permission: 'settings.read' },
   { key: 'seamVisibility', label: 'Seam Visibility', icon: Eye, permission: 'settings.read' },
   { key: 'buyers', label: 'Buyers', icon: Users, permission: 'styles.read' },
@@ -119,6 +123,7 @@ export default function SettingsPage() {
             {activeTab === 'lines' && <ProductionLinesPanel />}
             {activeTab === 'machines' && <MachinesPanel />}
             {activeTab === 'motion' && <MotionLibraryPanel />}
+            {activeTab === 'threadSpools' && <ThreadSpoolsPanel />}
             {activeTab === 'seamTypes' && (
               <LookupCrudPanel
                 title="Seam Types"

@@ -18,6 +18,8 @@ import {
   Building2,
   Library,
   CheckCircle2,
+  Scissors,
+  Timer,
 } from 'lucide-react';
 
 interface NavItem {
@@ -48,6 +50,24 @@ const PRIMARY_NAV: NavItem[] = [
     label: 'Line Balancing',
     icon: Activity,
     permission: 'lines.read',
+  },
+  {
+    href: '/thread-consumption',
+    label: 'Thread Consumption',
+    icon: Scissors,
+    permission: 'costing.read',
+  },
+  {
+    href: '/production/time-study',
+    label: 'Time Study',
+    icon: Timer,
+    permission: 'reports.read',
+  },
+  {
+    href: '/production/yamazumi',
+    label: 'Yamazumi',
+    icon: BarChart3,
+    permission: 'reports.read',
   },
   { href: '/reports', label: 'Reports', icon: BarChart3, permission: 'reports.read' },
   { href: '/chat', label: 'Chat', icon: MessagesSquare, permission: 'chat.access' },

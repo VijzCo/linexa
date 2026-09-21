@@ -221,6 +221,12 @@ service cloud.firestore {
               get(/databases/$(database)/documents/tenants/$(tenantId)/operationBulletins/$(obId)).data.status != 'approved'
             );
         }
+
+        // Thread specs subcollection — per-operation thread spec on this OB
+        match /threadSpecs/{operationId} {
+          allow read: if belongsToTenant(tenantId) && isActive() && hasPermission('ob.read');
+          allow write: if belongsToTenant(tenantId) && isActive() && hasPermission('ob.write');
+        }
       }
 
       match /lineBalances/{balanceId} {
@@ -231,6 +237,28 @@ service cloud.firestore {
       match /settings/{settingsId} {
         allow read: if belongsToTenant(tenantId) && isActive() && hasPermission('settings.read');
         allow write: if belongsToTenant(tenantId) && isActive() && hasPermission('settings.write');
+      }
+
+      // Thread spools — master data for thread inventory + cost
+      match /threadSpools/{spoolId} {
+        allow read: if belongsToTenant(tenantId) && isActive() && hasPermission('settings.read');
+        allow write: if belongsToTenant(tenantId) && isActive() && hasPermission('settings.write');
+      }
+
+      // Production time study sessions
+      match /productionSessions/{sessionId} {
+        allow read: if belongsToTenant(tenantId) && isActive() && hasPermission('reports.read');
+        allow create: if belongsToTenant(tenantId) && isActive() &&
+          (hasPermission('smv.write') || hasPermission('reports.export'));
+        allow update: if belongsToTenant(tenantId) && isActive() &&
+          (hasPermission('smv.write') || hasPermission('reports.export'));
+        allow delete: if false;
+
+        match /observations/{obsId} {
+          allow read: if belongsToTenant(tenantId) && isActive() && hasPermission('reports.read');
+          allow write: if belongsToTenant(tenantId) && isActive() &&
+            (hasPermission('smv.write') || hasPermission('reports.export'));
+        }
       }
 
       // Chat
